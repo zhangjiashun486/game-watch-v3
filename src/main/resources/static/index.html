@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142345">
+  <title>TapTap 游戏口碑监测</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">跳到主要内容</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><strong>TapTap</strong><span>游戏口碑监测</span></div>
+      </div>
+      <nav class="work-nav" aria-label="工作区">
+        <button class="nav-button" type="button" data-view="alerts" aria-current="page"><span class="nav-dot" aria-hidden="true"></span>告警工作台</button>
+        <button class="nav-button" type="button" data-view="imports"><span class="nav-stack" aria-hidden="true"></span>快照导入</button>
+      </nav>
+      <div class="sidebar-foot"><span aria-hidden="true"></span>快照监测 <strong>V3</strong></div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <header class="masthead">
+        <div>
+          <h1 id="page-title">告警工作台</h1>
+          <p id="page-description">查看评分、评论量与标签变动，依据前后两次快照复核。</p>
+        </div>
+        <div class="page-actions">
+          <button class="button button-subtle" id="refresh-button" type="button">刷新</button>
+          <button class="button button-primary" id="open-import" type="button">导入快照</button>
+        </div>
+      </header>
+
+      <dl class="metrics" aria-label="监测概况">
+        <div><dt>监测游戏</dt><dd id="metric-games">—</dd></div>
+        <div><dt>快照批次</dt><dd id="metric-batches">—</dd></div>
+        <div class="metric-emphasis"><dt>待复核</dt><dd id="metric-open">—</dd></div>
+        <div><dt>已复核</dt><dd id="metric-reviewed">—</dd></div>
+        <div><dt>失败批次</dt><dd id="metric-failed">—</dd></div>
+      </dl>
+
+      <p class="data-status" id="data-status" role="status">正在读取工作台数据…</p>
+      <p class="notice" id="notice" role="status" hidden></p>
+
+      <section class="replay" aria-labelledby="replay-title">
+        <div class="replay-intro">
+          <h2 id="replay-title">演示回放</h2>
+          <p>按顺序导入。后续变化与晚到快照为模拟。</p>
+        </div>
+        <ol class="step-list" aria-label="回放步骤">
+          <li><button type="button" class="step-button" data-demo="baseline" disabled><span class="step-index" aria-hidden="true">1</span><span><strong>导入基线</strong><small data-step-caption="baseline">09-01 基准快照</small></span></button></li>
+          <li><button type="button" class="step-button" data-demo="followup" disabled><span class="step-index" aria-hidden="true">2</span><span><strong>模拟变化</strong><small data-step-caption="followup">09-08 模拟快照</small></span></button></li>
+          <li><button type="button" class="step-button" data-demo="late" disabled><span class="step-index" aria-hidden="true">3</span><span><strong>模拟晚到</strong><small data-step-caption="late">08-28 模拟快照</small></span></button></li>
+        </ol>
+        <p class="replay-status" id="replay-status">正在加载回放进度…</p>
+      </section>
+
+      <section id="view-alerts" class="workspace" aria-label="告警工作区">
+        <div class="inbox">
+          <header class="panel-heading">
+            <h2>告警队列</h2>
+            <span class="item-count" id="alert-count">—</span>
+          </header>
+          <div class="filters" role="group" aria-label="筛选复核状态">
+            <button class="filter" data-filter="OPEN" aria-pressed="true" type="button">待复核</button>
+            <button class="filter" data-filter="REVIEWED" aria-pressed="false" type="button">已复核</button>
+            <button class="filter" data-filter="ALL" aria-pressed="false" type="button">全部</button>
+          </div>
+          <div id="alert-list" class="alert-list" aria-busy="true"><p class="empty-note">正在读取告警…</p></div>
+          <div class="alert-pagination">
+            <p id="alert-status" class="muted" role="status" hidden></p>
+            <button id="load-more" class="button button-subtle" type="button" aria-controls="alert-list" hidden>加载更多</button>
+          </div>
+        </div>
+        <section class="evidence" id="evidence" aria-label="快照证据">
+          <div id="evidence-content" class="evidence-content">
+            <div class="evidence-empty"><div class="compare-mark" aria-hidden="true"><span></span><span></span></div><h2>快照证据</h2><p>选择一条告警，查看触发规则的两次快照。</p></div>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-imports" class="batch-panel" aria-labelledby="batch-title" hidden>
+        <header class="panel-heading">
+          <h2 id="batch-title">批次记录</h2>
+          <span class="item-count" id="batch-count">—</span>
+        </header>
+        <div id="batch-list" aria-busy="true"><p class="empty-note">正在读取批次…</p></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <div class="dialog-heading">
+      <div><h2 id="import-title">导入快照</h2><p id="file-help">选择 TapTap 原始 JSONL 文件。每行包含一个 app 对象，文件上限 250 MiB。</p></div>
+      <button class="button button-subtle" id="close-import" type="button" aria-label="关闭导入窗口">关闭</button>
+    </div>
+    <form id="import-form" class="import-form">
+      <label>快照文件<input type="file" name="file" accept=".jsonl" aria-describedby="file-help" required></label>
+      <label>批次名称<input name="label" type="text" maxlength="120" placeholder="例如 9 月 15 日采样" required></label>
+      <div class="form-grid">
+        <label>采样时间（本地）<input name="asOf" type="datetime-local" required></label>
+        <label>数据来源<select name="sourceKind"><option value="SOURCE">来源快照</option><option value="SIMULATED">模拟快照</option></select></label>
+      </div>
+      <p id="import-error" class="form-error" role="alert" hidden></p>
+      <div class="form-actions"><button class="button button-primary" type="submit">提交导入</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
