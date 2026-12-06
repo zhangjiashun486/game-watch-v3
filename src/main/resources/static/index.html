@@ -28,6 +28,7 @@
         <div>
           <h1 id="page-title">告警工作台</h1>
           <p id="page-description">查看评分、评论量与标签变动，依据前后两次快照复核。</p>
+          <p id="workspace-label" class="data-status"></p>
         </div>
         <div class="page-actions">
           <button class="button button-subtle" id="refresh-button" type="button">刷新</button>
@@ -46,7 +47,7 @@
       <p class="data-status" id="data-status" role="status">正在读取工作台数据…</p>
       <p class="notice" id="notice" role="status" hidden></p>
 
-      <section class="replay" aria-labelledby="replay-title">
+      <section id="replay-section" class="replay" aria-labelledby="replay-title" hidden>
         <div class="replay-intro">
           <h2 id="replay-title">演示回放</h2>
           <p>按顺序导入。后续变化与晚到快照为模拟。</p>

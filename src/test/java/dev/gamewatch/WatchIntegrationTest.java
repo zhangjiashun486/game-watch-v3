@@ -202,6 +202,31 @@ class WatchIntegrationTest {
     }
 
     @Test
+    void replayDatabaseCannotBeOpenedInLiveMode() throws Exception {
+        seedBase();
+        assertThatThrownBy(() -> new WatchWorkspace(db, WatchWorkspace.Mode.LIVE))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("REPLAY");
+        api.perform(get("/api/overview")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workspace").value("REPLAY"))
+                .andExpect(jsonPath("$.batches").value(1));
+    }
+
+    @Test
+    void nonemptyLegacyDatabaseCannotBeClaimedAsLive() throws Exception {
+        seedBase();
+        db.update("DELETE FROM watch_workspace WHERE id=1");
+        try {
+            assertThatThrownBy(() -> new WatchWorkspace(db, WatchWorkspace.Mode.LIVE))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("历史");
+            assertThat(db.queryForObject("SELECT COUNT(*) FROM watch_workspace", Integer.class)).isZero();
+        } finally {
+            new WatchWorkspace(db, WatchWorkspace.Mode.REPLAY);
+        }
+    }
+
+    @Test
     void fractionalScoresAndMalformedTagsDoNotInventChanges() throws Exception {
         enqueue(BASE, game(100289, "8.895", 98, "漫画"));
         worker.runOne();

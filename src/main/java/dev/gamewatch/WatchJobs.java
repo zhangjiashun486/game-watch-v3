@@ -38,10 +38,13 @@ class WatchJobs {
 
     private final JdbcTemplate db;
     private final Path store;
+    private final WatchWorkspace workspace;
 
-    WatchJobs(JdbcTemplate db, @Value("${watch.store}") String directory) {
+    WatchJobs(JdbcTemplate db, WatchWorkspace workspace, @Value("${watch.store}") String directory) {
         this.db = db;
-        this.store = Path.of(directory).toAbsolutePath().normalize();
+        this.workspace = workspace;
+        Path root = Path.of(directory).toAbsolutePath().normalize();
+        this.store = workspace.mode() == WatchWorkspace.Mode.LIVE ? root.resolve("live") : root;
     }
 
     record Job(String id, String label, String filename, String sourceKind, String sha256, Instant asOf,
@@ -65,6 +68,7 @@ class WatchJobs {
         if (!"SOURCE".equals(kind) && !"SIMULATED".equals(kind)) {
             throw WatchError.invalid("请选择原始文件或模拟数据。");
         }
+        workspace.allowUpload(kind);
 
         String sha = stash(source);
         db.update("""

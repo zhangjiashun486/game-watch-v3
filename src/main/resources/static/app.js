@@ -125,6 +125,14 @@ function setView(view) {
 }
 
 function renderOverview(overview) {
+  const replay = overview.workspace === "REPLAY";
+  document.querySelector("#workspace-label").textContent = replay
+    ? "演示工作区 · 导入与回放仅在演示库内比较"
+    : "真实监测工作区 · 从独立数据库读取原始快照";
+  document.querySelector("#replay-section").hidden = !replay;
+  const simulation = elements.importForm.querySelector('option[value="SIMULATED"]');
+  simulation.disabled = !replay;
+  simulation.hidden = !replay;
   for (const [suffix, key] of Object.entries({ games: "games", batches: "batches", open: "openAlerts", reviewed: "reviewedAlerts", failed: "failedJobs" })) {
     document.querySelector(`#metric-${suffix}`).textContent = formatNumber(overview[key]);
   }

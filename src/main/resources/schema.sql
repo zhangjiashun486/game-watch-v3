@@ -1,3 +1,10 @@
+CREATE TABLE IF NOT EXISTS watch_workspace (
+    id INT PRIMARY KEY,
+    mode VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    CHECK (id=1),
+    CHECK (mode IN ('LIVE','REPLAY'))
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS watch_publish_lock (
     id INT PRIMARY KEY
 ) ENGINE=InnoDB;

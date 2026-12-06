@@ -23,11 +23,14 @@ class WatchApi {
     private static final String FOLLOW_LABEL = "模拟变化";
     private final WatchJobs jobs;
     private final WatchQueries query;
+    private final WatchWorkspace workspace;
     private final String baselineFile;
 
-    WatchApi(WatchJobs jobs, WatchQueries query, @Value("${watch.baseline-file}") String baselineFile) {
+    WatchApi(WatchJobs jobs, WatchQueries query, WatchWorkspace workspace,
+             @Value("${watch.baseline-file}") String baselineFile) {
         this.jobs = jobs;
         this.query = query;
+        this.workspace = workspace;
         this.baselineFile = baselineFile;
     }
 
@@ -71,6 +74,7 @@ class WatchApi {
     @PostMapping("/demo/replay")
     @ResponseStatus(HttpStatus.ACCEPTED)
     WatchJobs.Job replay(@RequestParam String step) throws IOException {
+        workspace.allowReplay();
         return switch (step) {
             case "baseline" -> baseline();
             case "followup" -> {

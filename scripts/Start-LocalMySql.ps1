@@ -1,6 +1,7 @@
 param(
     [string]$MySqlBin = 'C:\Program Files\MySQL\MySQL Server 9.7\bin',
-    [ValidateRange(1024, 65535)][int]$Port = 13319
+    [ValidateRange(1024, 65535)][int]$Port = 13319,
+    [switch]$IncludeLive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,9 +45,23 @@ function Test-WatchDatabase {
     }
 }
 
+function Initialize-LiveDatabase {
+    if (-not $IncludeLive) { return }
+    $previous = $env:MYSQL_PWD
+    try {
+        $env:MYSQL_PWD = $database.rootPassword
+        $sql = "CREATE DATABASE IF NOT EXISTS game_watch_live CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON game_watch_live.* TO 'watch'@'localhost';"
+        & $client --no-defaults --protocol=TCP --host=127.0.0.1 "--port=$Port" --user=root -e $sql
+        if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the separate live workspace database.' }
+    } finally {
+        $env:MYSQL_PWD = $previous
+    }
+}
+
 if (Test-WatchDatabase) {
     if (Test-Path -LiteralPath $init) { Remove-Item -LiteralPath $init }
     Write-Output "Game Watch MySQL is ready at 127.0.0.1:$Port."
+    Initialize-LiveDatabase
     return
 }
 
@@ -74,6 +89,7 @@ for ($attempt = 0; $attempt -lt 30; $attempt++) {
     if (Test-WatchDatabase) {
         if (Test-Path -LiteralPath $init) { Remove-Item -LiteralPath $init }
         Write-Output "Game Watch MySQL started at 127.0.0.1:$Port (PID $($process.Id))."
+        Initialize-LiveDatabase
         return
     }
     if ($process.HasExited) { break }

@@ -31,13 +31,16 @@ class WatchQueries {
     private static final TypeReference<List<String>> TAG_LIST = new TypeReference<>() {};
     private final JdbcTemplate db;
     private final JsonMapper json;
+    private final WatchWorkspace workspace;
 
-    WatchQueries(JdbcTemplate db, JsonMapper json) {
+    WatchQueries(JdbcTemplate db, JsonMapper json, WatchWorkspace workspace) {
         this.db = db;
         this.json = json;
+        this.workspace = workspace;
     }
 
-    record Overview(int games, int batches, int openAlerts, int reviewedAlerts, int failedJobs) {}
+    record Overview(WatchWorkspace.Mode workspace, int games, int batches, int openAlerts,
+                    int reviewedAlerts, int failedJobs) {}
     record Alert(long id, long gameId, String title, String rule, String state, Instant asOf, String sourceKind) {}
     record Snapshot(String batchId, String label, Instant asOf, String sourceKind, BigDecimal rating,
                     Long reviewCount, List<String> tags, boolean tagsKnown) {}
@@ -51,7 +54,8 @@ class WatchQueries {
                        (SELECT COUNT(*) FROM watch_alerts WHERE state='OPEN'),
                        (SELECT COUNT(*) FROM watch_alerts WHERE state='REVIEWED'),
                        (SELECT COUNT(*) FROM watch_jobs WHERE status='FAILED')
-                """, (r, row) -> new Overview(r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getInt(5)));
+                """, (r, row) -> new Overview(workspace.mode(), r.getInt(1), r.getInt(2), r.getInt(3),
+                r.getInt(4), r.getInt(5)));
     }
 
     List<Alert> alerts(String filter) {
