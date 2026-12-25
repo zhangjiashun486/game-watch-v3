@@ -280,6 +280,60 @@ class WatchIntegrationTest {
                 .andExpect(jsonPath("$.detail").isString());
     }
 
+
+    @Test
+    void ratingDropIncludesExactThresholdWithoutRounding() throws Exception {
+        enqueue(BASE, game(1, "8.895", 10) + game(2, "8.895", 10) + game(3, "8.895", 10));
+        worker.runOne();
+        enqueue(NEXT, game(1, "8.396", 10) + game(2, "8.395", 10) + game(3, "8.394", 10));
+        worker.runOne();
+        assertThat(query.alerts("OPEN")).extracting(WatchQueries.Alert::rule)
+                .containsExactly("RATING_DROP", "RATING_DROP");
+        assertThat(db.queryForList("SELECT game_id FROM watch_alerts ORDER BY game_id", Long.class))
+                .containsExactly(2L, 3L);
+    }
+
+    @Test
+    void simultaneousImportRequestsShareOnePublication() throws Exception {
+        seedBase();
+        var start = new java.util.concurrent.CyclicBarrier(4);
+        var pool = Executors.newFixedThreadPool(4);
+        try {
+            Callable<String> request = () -> {
+                start.await(10, TimeUnit.SECONDS);
+                return enqueue(NEXT, game(100289, "8.9", 118, "漫画")).id();
+            };
+            var tasks = List.of(pool.submit(request), pool.submit(request),
+                    pool.submit(request), pool.submit(request));
+            String jobId = tasks.get(0).get(20, TimeUnit.SECONDS);
+            for (var task : tasks) {
+                assertThat(task.get(20, TimeUnit.SECONDS)).isEqualTo(jobId);
+            }
+            assertThat(worker.runOne()).isTrue();
+            assertThat(worker.runOne()).isFalse();
+            assertThat(jobs.get(jobId).attempts()).isEqualTo(1);
+            assertThat(query.alerts("OPEN")).extracting(WatchQueries.Alert::rule)
+                    .containsExactly("REVIEW_SURGE");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void lateSnapshotCannotBecomeNextAlertBaseline() throws Exception {
+        seedBase();
+        enqueue(LATE, game(100289, "6.0", 30, "漫画"));
+        worker.runOne();
+        enqueue(NEXT, game(100289, "8.3", 117, "漫画"));
+        worker.runOne();
+        var open = query.alerts("OPEN");
+        assertThat(open).extracting(WatchQueries.Alert::rule).containsExactly("RATING_DROP");
+        var evidence = query.detail(open.get(0).id());
+        assertThat(evidence.previous().rating()).isEqualByComparingTo("8.9");
+        assertThat(evidence.current().rating()).isEqualByComparingTo("8.3");
+        assertThat(query.timeline(100289)).hasSize(3);
+    }
+
     private void seedBase() throws Exception {
         enqueue(BASE, game(100289, "8.9", 98, "漫画") + game(4, "6.9", 14387, "街机"));
         assertThat(worker.runOne()).isTrue();
